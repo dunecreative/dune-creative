@@ -9,8 +9,8 @@
 @theme {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-gold: #d4af37;
-  --color-gold-hover: #b8901c;
+  --color-gold: var(--accent-color, #d4af37);
+  --color-gold-hover: color-mix(in srgb, var(--accent-color, #d4af37) 80%, black);
   
   --font-editorial: 'Cormorant Garamond', serif;
   --font-montserrat: 'Montserrat', sans-serif;

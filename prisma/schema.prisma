@@ -1,13 +1,130 @@
 // This is your Prisma schema file,
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  USER
+}
+
+enum DownloadPermission {
+  NONE
+  SELECTIVE
+  FULL
+}
+
+enum ResolutionLock {
+  WEB
+  FULL
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+}
+
+enum AccessAction {
+  LOGIN
+  LOGIN_FAILED
+  VIEW
+  DOWNLOAD_SELECTED
+  DOWNLOAD_ALL
+  FAVORITE
+  UNFAVORITE
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(ADMIN)
+  createdAt    DateTime @default(now())
+}
+
+model Gallery {
+  id                 String             @id @default(uuid())
+  galleryCode        String             @unique
+  title              String
+  clientName         String
+  passwordHash       String
+  plainPassword      String             @default("")
+  isActive           Boolean            @default(true)
+  downloadPermission DownloadPermission @default(FULL)
+  resolutionLock     ResolutionLock     @default(FULL)
+  watermarkEnabled   Boolean            @default(true)
+  zipUrl             String?
+  zipGeneratedAt     DateTime?
+  expiryDate         DateTime?
+  firstViewedAt      DateTime?
+  createdAt          DateTime           @default(now())
+
+  mediaItems MediaItem[]
+  accessLogs AccessLog[]
+
+  @@index([galleryCode])
+}
+
+model MediaItem {
+  id                  String    @id @default(uuid())
+  galleryId           String?
+  portfolioCategoryId String?
+  type                MediaType
+  url                 String
+  thumbnailUrl        String?
+  fileSize            Int
+  isPublic            Boolean   @default(false)
+  isFeatured          Boolean   @default(false)
+  isFavorited         Boolean   @default(false)
+  sortOrder           Int       @default(0)
+  uploadedAt          DateTime  @default(now())
+
+  gallery           Gallery?           @relation(fields: [galleryId], references: [id], onDelete: Cascade)
+  portfolioCategory PortfolioCategory? @relation(fields: [portfolioCategoryId], references: [id], onDelete: SetNull)
+}
+
+model PortfolioCategory {
+  id         String      @id @default(uuid())
+  name       String
+  slug       String      @unique
+  mediaItems MediaItem[]
+
+  @@index([slug])
+}
+
+model PageContent {
+  id         String   @id @default(uuid())
+  pageKey    String
+  sectionKey String
+  content    Json
+  updatedAt  DateTime @updatedAt
+
+  @@unique([pageKey, sectionKey])
+  @@index([pageKey, sectionKey])
+}
+
+model Inquiry {
+  id          String   @id @default(uuid())
+  name        String
+  email       String
+  message     String
+  isRead      Boolean  @default(false)
+  submittedAt DateTime @default(now())
+}
+
+model AccessLog {
+  id        String       @id @default(uuid())
+  galleryId String
+  ipAddress String
+  action    AccessAction
+  timestamp DateTime     @default(now())
+
+  gallery Gallery @relation(fields: [galleryId], references: [id], onDelete: Cascade)
 }

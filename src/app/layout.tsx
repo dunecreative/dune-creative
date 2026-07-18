@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import Providers from "@/components/Providers";
+import { getSectionContent, DEFAULT_CONTENT, type SiteSettingsContent } from "@/lib/page-content";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -12,22 +14,41 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: "Dune Creative | Cinematic Photography & Videography Agency",
-  description: "Dune Creative is an elite, high-end photography and videography agency crafting cinematic brand stories, luxury fashion campaigns, and atmospheric visuals.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getSectionContent<SiteSettingsContent>(
+    "site",
+    "settings",
+    DEFAULT_CONTENT.site.settings
+  );
+  
+  return {
+    title: {
+      template: `%s | ${settings.defaultSeoTitle}`,
+      default: settings.defaultSeoTitle,
+    },
+    description: settings.defaultSeoDescription,
+  };
+}
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const settings = await getSectionContent<SiteSettingsContent>(
+    "site",
+    "settings",
+    DEFAULT_CONTENT.site.settings
+  );
   return (
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      style={{ "--accent-color": settings.accentColor } as React.CSSProperties}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <Providers>{children}</Providers>
+      </body>
     </html>
   );
 }
