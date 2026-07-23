@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import Image from "next/image";
 import HeaderWrapper from "@/components/HeaderWrapper";
 import { prisma } from "@/lib/prisma";
 import {
@@ -9,7 +10,7 @@ import {
   type PortfoliosSettingsContent,
 } from "@/lib/page-content";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 export async function generateStaticParams() {
   const categories = await prisma.portfolioCategory.findMany({
@@ -40,11 +41,10 @@ export default async function PortfolioCategoryPage({
     DEFAULT_CONTENT.portfolios.settings
   );
 
-  const mediaItems = await prisma.mediaItem.findMany({
+  const projects = await prisma.portfolioProject.findMany({
     where: {
+      categoryId: activeCategory.id,
       isPublic: true,
-      galleryId: null,
-      portfolioCategoryId: activeCategory.id,
     },
     orderBy: { sortOrder: "asc" },
   });
@@ -77,37 +77,46 @@ export default async function PortfolioCategoryPage({
           {activeCategory.name}
         </h1>
 
-        {mediaItems.length === 0 ? (
+        {projects.length === 0 ? (
           <p className="text-zinc-500 text-center py-20">{settings.emptyCategoryMessage}</p>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
-            {mediaItems.map((item) => {
-              const previewUrl = item.thumbnailUrl || item.url;
-              return (
-                <div
-                  key={item.id}
-                  className="relative aspect-[3/4] bg-zinc-900 overflow-hidden group border border-white/5"
-                >
-                  {item.type === "IMAGE" ? (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img
-                      src={previewUrl}
-                      alt={`${activeCategory.name} portfolio item`}
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 md:gap-8">
+            {projects.map((project) => (
+              <Link key={project.id} href={`/portfolios/${categorySlug}/${project.slug}`}>
+                <div className="group relative aspect-[3/4] bg-zinc-900 overflow-hidden rounded-xl border border-white/5 cursor-pointer">
+                  {project.coverUrl ? (
+                    <Image
+                      src={project.coverUrl}
+                      alt={project.name}
+                      fill
+                      sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                      className="object-cover transition-transform duration-700 group-hover:scale-105"
                     />
                   ) : (
-                    <video
-                      src={item.url}
-                      className="w-full h-full object-cover"
-                      muted
-                      loop
-                      playsInline
-                    />
+                    <div className="w-full h-full flex flex-col items-center justify-center text-zinc-600 gap-2">
+                      <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                      </svg>
+                    </div>
                   )}
-                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300" />
+
+                  <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent opacity-60 group-hover:opacity-80 transition-opacity duration-300" />
+                  
+                  <div className="absolute inset-0 flex flex-col justify-end p-6 z-10 transition-transform duration-300 translate-y-2 group-hover:translate-y-0">
+                    <h3 className="text-white text-xl md:text-2xl font-editorial tracking-widest uppercase mb-2 group-hover:text-gold transition-colors duration-300">
+                      {project.name}
+                    </h3>
+                    <div className="w-8 h-[1px] bg-gold mb-3 scale-x-0 group-hover:scale-x-100 origin-left transition-transform duration-500" />
+                    <span className="text-zinc-300 text-[10px] tracking-[0.2em] uppercase opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex items-center gap-2">
+                      View Project
+                      <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                      </svg>
+                    </span>
+                  </div>
                 </div>
-              );
-            })}
+              </Link>
+            ))}
           </div>
         )}
       </div>

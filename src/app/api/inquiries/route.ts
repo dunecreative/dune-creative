@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { sendEmail } from "@/lib/mail";
 import { requireAdmin } from "@/lib/admin-auth";
 import { z } from "zod";
+import { redis } from "@/lib/redis";
 
 const inquirySchema = z.object({
   name: z.string().min(1, "Name is required").max(100).trim(),
@@ -42,6 +43,19 @@ export async function POST(req: Request) {
     }
 
     const { name, email, subject, message } = parsed.data;
+
+    // Rate limit check: max 3 inquiries per hour per email
+    const rlKey = `ratelimit:inquiry:${email}`;
+    const rlCount = await redis.incr(rlKey);
+    if (rlCount === 1) {
+      await redis.expire(rlKey, 3600); // 1 hour
+    }
+    if (rlCount > 3) {
+      return NextResponse.json(
+        { error: "Too many inquiries sent. Please try again later." },
+        { status: 429 }
+      );
+    }
 
     const fullMessage = subject?.trim()
       ? `Subject: ${subject.trim()}\n\n${message}`

@@ -1,10 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
-import { useRouter } from "next/navigation";
+import React, { useState, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 
 export default function GalleryLoginForm() {
-  const [galleryCode, setGalleryCode] = useState("");
+  const searchParams = useSearchParams();
+  const idFromUrl = searchParams.get("id");
+
+  const [galleryCode, setGalleryCode] = useState(idFromUrl || "");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -61,19 +64,21 @@ export default function GalleryLoginForm() {
         )}
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-6">
-          <div className="flex flex-col gap-2">
-            <label className="text-xs uppercase tracking-widest text-zinc-400 font-semibold">
-              Gallery ID
-            </label>
-            <input
-              type="text"
-              value={galleryCode}
-              onChange={(e) => setGalleryCode(e.target.value)}
-              className="bg-transparent border-b border-white/20 p-2 text-white outline-none focus:border-gold transition-colors"
-              placeholder="e.g. WED-2026-AB"
-              required
-            />
-          </div>
+          {!idFromUrl && (
+            <div className="flex flex-col gap-2">
+              <label className="text-xs uppercase tracking-widest text-zinc-400 font-semibold">
+                Gallery ID
+              </label>
+              <input
+                type="text"
+                value={galleryCode}
+                onChange={(e) => setGalleryCode(e.target.value)}
+                className="bg-transparent border-b border-white/20 p-2 text-white outline-none focus:border-gold transition-colors"
+                placeholder="e.g. WED-2026-AB"
+                required
+              />
+            </div>
+          )}
 
           <div className="flex flex-col gap-2">
             <label className="text-xs uppercase tracking-widest text-zinc-400 font-semibold">

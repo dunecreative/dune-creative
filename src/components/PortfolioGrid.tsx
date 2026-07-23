@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import Lightbox, { LightboxMedia } from "./Lightbox";
 
 interface Category {
   id: string;
@@ -28,7 +29,7 @@ interface Props {
 
 export default function PortfolioGrid({ mediaItems, categories, intro, settings }: Props) {
   const [filter, setFilter] = useState<string>("all");
-  const [selectedItem, setSelectedItem] = useState<MediaItem | null>(null);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   const filteredItems =
     filter === "all"
@@ -101,7 +102,7 @@ export default function PortfolioGrid({ mediaItems, categories, intro, settings 
                   exit={{ opacity: 0, scale: 0.9 }}
                   transition={{ duration: 0.5 }}
                   key={item.id}
-                  onClick={() => setSelectedItem(item)}
+                  onClick={() => setLightboxIndex(filteredItems.findIndex(i => i.id === item.id))}
                   className="group relative h-[400px] overflow-hidden rounded-xl border border-white/5 cursor-pointer bg-zinc-900"
                 >
                   {/* Background Image/Video */}
@@ -153,57 +154,18 @@ export default function PortfolioGrid({ mediaItems, categories, intro, settings 
         )}
       </div>
 
-      {/* Lightbox / Modal */}
-      <AnimatePresence>
-        {selectedItem && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/95 p-4 backdrop-blur-sm"
-            onClick={() => setSelectedItem(null)}
-          >
-            {/* Close Button */}
-            <button
-              onClick={() => setSelectedItem(null)}
-              className="absolute top-6 right-6 z-50 bg-white/10 hover:bg-gold hover:text-black transition-colors rounded-full p-3 text-white focus:outline-none"
-              aria-label="Close lightbox"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-
-            {/* Modal Box */}
-            <motion.div
-              initial={{ scale: 0.95, y: 20 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.95, y: 20 }}
-              transition={{ type: "spring", damping: 25, stiffness: 200 }}
-              className="relative max-w-6xl w-full max-h-[90vh] overflow-hidden bg-zinc-900 rounded-2xl border border-white/10 flex flex-col items-center justify-center p-4"
-              onClick={(e) => e.stopPropagation()}
-            >
-              {selectedItem.type === "IMAGE" ? (
-                <div className="relative w-full h-[80vh]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={selectedItem.url}
-                    alt="Portfolio item"
-                    className="w-full h-full object-contain"
-                  />
-                </div>
-              ) : (
-                <video
-                  src={selectedItem.url}
-                  className="w-full max-h-[80vh] outline-none"
-                  controls
-                  autoPlay
-                />
-              )}
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {lightboxIndex !== null && (
+        <Lightbox
+          items={filteredItems.map((item) => ({
+            id: item.id,
+            url: item.url,
+            type: item.type,
+          }))}
+          currentIndex={lightboxIndex}
+          onClose={() => setLightboxIndex(null)}
+          onNavigate={(newIndex) => setLightboxIndex(newIndex)}
+        />
+      )}
     </section>
   );
 }

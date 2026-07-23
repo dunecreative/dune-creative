@@ -3,8 +3,8 @@ import { notFound, redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import jwt from "jsonwebtoken";
-import { generatePresignedGetUrl } from "@/lib/s3";
 import GalleryViewerClient from "@/components/gallery/GalleryViewerClient";
+
 
 export const metadata: Metadata = {
   title: "Private Client Gallery | Dune Creative",
@@ -75,29 +75,19 @@ export default async function PrivateGalleryPage(props: {
     console.error("Failed to log view", e);
   }
 
-  const bucketName = process.env.S3_BUCKET_NAME || "";
+  // 4. Build proxy URLs (browser fetches images via our authenticated API route)
+  const mediaItemsWithUrls = gallery.mediaItems.map((item) => {
+    const proxyUrl = `/api/gallery/${id}/image/${item.id}`;
+    return {
+      id: item.id,
+      url: proxyUrl,
+      type: item.type,
+      publicId: item.id,
+      isFavorited: item.isFavorited,
+      signedUrl: proxyUrl,
+    };
+  });
 
-  // 4. Generate Presigned URLs
-  const mediaItemsWithUrls = await Promise.all(
-    gallery.mediaItems.map(async (item) => {
-      const urlObj = new URL(item.url);
-      let key = urlObj.pathname.startsWith('/') ? urlObj.pathname.substring(1) : urlObj.pathname;
-      if (key.startsWith(`${bucketName}/`)) {
-        key = key.replace(`${bucketName}/`, "");
-      }
-      
-      const presignedUrl = await generatePresignedGetUrl(key, 3600 * 12); // valid for 12 hours
-      
-      return {
-        id: item.id,
-        url: presignedUrl, // Replace the raw URL with a secure presigned one for viewing
-        type: item.type,
-        publicId: key,
-        isFavorited: item.isFavorited,
-        signedUrl: presignedUrl,
-      };
-    })
-  );
 
   // 5. Render Gallery
   return (

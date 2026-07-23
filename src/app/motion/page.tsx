@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import React from "react";
 import Image from "next/image";
 import HeaderWrapper from "@/components/HeaderWrapper";
+import MotionMediaGrid from "@/components/MotionMediaGrid";
 import {
   DEFAULT_CONTENT,
   getSectionContent,
@@ -83,16 +84,7 @@ export default async function MotionPage() {
         </section>
 
         <section className="w-full">
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-            {MOTION_GRID_ITEMS.map((src, i) => (
-              <div
-                key={i}
-                className="relative w-full aspect-[16/9] bg-zinc-900 overflow-hidden group"
-              >
-                <Image src={src} alt={`Motion item ${i + 1}`} fill className="object-cover" />
-              </div>
-            ))}
-          </div>
+          <MotionMediaGrid items={MOTION_GRID_ITEMS} />
         </section>
       </div>
     </main>

@@ -1,6 +1,30 @@
 version: '3.8'
 
 services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: dune_web
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    depends_on:
+      - redis
+    restart: always
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    container_name: dune_worker
+    env_file:
+      - .env
+    depends_on:
+      - redis
+    restart: always
+
   minio:
     image: minio/minio
     container_name: dune_minio
@@ -8,7 +32,6 @@ services:
       - "9000:9000"
       - "9001:9001"
     environment:
-
       MINIO_ROOT_USER: "local_admin"
       MINIO_ROOT_PASSWORD: "local_password"
     volumes:
@@ -29,6 +52,7 @@ services:
       - "6379:6379"
     volumes:
       - redis_data:/data
+    restart: always
 
 volumes:
   minio_data:

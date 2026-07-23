@@ -67,6 +67,7 @@ export async function PATCH(
       "isPublic",
       "sortOrder",
       "portfolioCategoryId",
+      "projectId",
     ] as const;
     const updateData: Record<string, unknown> = {};
 
@@ -85,6 +86,7 @@ export async function PATCH(
       data: updateData,
       include: {
         portfolioCategory: { select: { id: true, name: true, slug: true } },
+        project: { select: { id: true, name: true, slug: true } },
       },
     });
 

@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { cookies, headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import jwt from "jsonwebtoken";
-import { generatePresignedGetUrl } from "@/lib/s3";
 
 export async function POST(
   req: Request,
@@ -62,17 +61,6 @@ export async function POST(
       );
     }
 
-    // Helper: extract key from url
-    const getKeyFromUrl = (url: string) => {
-      const urlObj = new URL(url);
-      const bucketName = process.env.S3_BUCKET_NAME || "";
-      let key = urlObj.pathname.startsWith('/') ? urlObj.pathname.substring(1) : urlObj.pathname;
-      if (key.startsWith(`${bucketName}/`)) {
-        key = key.replace(`${bucketName}/`, "");
-      }
-      return key;
-    };
-
     // ── DOWNLOAD ALL ──────────────────────────────────────────────
     if (all) {
       try {
@@ -85,17 +73,12 @@ export async function POST(
         console.error("Failed to log download", e);
       }
 
-      if (gallery.zipUrl) {
-        const key = getKeyFromUrl(gallery.zipUrl);
-        const presignedUrl = await generatePresignedGetUrl(key, 3600, "attachment");
-        return NextResponse.json({ downloadUrl: presignedUrl });
-      } else {
-        // Stream a ZIP on-the-fly via the archive endpoint
-        return NextResponse.json({
-          downloadUrl: `/api/gallery/${id}/download/archive?all=true`,
-          isStream: true,
-        });
-      }
+      // Always stream through the archive route so it works even when
+      // MinIO is only reachable server-side (not directly from the browser).
+      return NextResponse.json({
+        downloadUrl: `/api/gallery/${id}/download/archive?all=true`,
+        isStream: true,
+      });
     }
 
     // ── DOWNLOAD SELECTED ─────────────────────────────────────────

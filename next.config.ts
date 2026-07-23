@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Do NOT set output: "export" — this project uses server-side features
   // (NextAuth, API routes, getServerSession) which require a Node.js server.
+  output: "standalone",
   reactCompiler: true,
   images: {
     remotePatterns: [

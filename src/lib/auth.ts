@@ -3,31 +3,29 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 
-// Simple in-memory rate limiter: max 5 failed attempts per 15 min per email
-const loginRateLimitMap = new Map<string, { count: number; expiresAt: number }>();
+import { redis } from "@/lib/redis";
+
 const LOGIN_MAX_ATTEMPTS = 5;
-const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_WINDOW_SECONDS = 15 * 60;
 
-function checkLoginRateLimit(email: string): boolean {
-  const now = Date.now();
-  const record = loginRateLimitMap.get(email);
-
-  if (record) {
-    if (now > record.expiresAt) {
-      loginRateLimitMap.set(email, { count: 1, expiresAt: now + LOGIN_WINDOW_MS });
-      return true;
-    }
-    if (record.count >= LOGIN_MAX_ATTEMPTS) return false;
-    record.count += 1;
-    return true;
+async function checkLoginRateLimit(email: string): Promise<boolean> {
+  const key = `ratelimit:login:${email}`;
+  const current = await redis.incr(key);
+  
+  if (current === 1) {
+    await redis.expire(key, LOGIN_WINDOW_SECONDS);
   }
-
-  loginRateLimitMap.set(email, { count: 1, expiresAt: now + LOGIN_WINDOW_MS });
+  
+  if (current > LOGIN_MAX_ATTEMPTS) {
+    return false;
+  }
+  
   return true;
 }
 
-function resetLoginRateLimit(email: string) {
-  loginRateLimitMap.delete(email);
+async function resetLoginRateLimit(email: string) {
+  const key = `ratelimit:login:${email}`;
+  await redis.del(key);
 }
 
 
@@ -46,7 +44,7 @@ export const authOptions: AuthOptions = {
         }
 
         // Rate limit: block after 5 failed attempts per 15 min
-        if (!checkLoginRateLimit(credentials.email)) {
+        if (!(await checkLoginRateLimit(credentials.email))) {
           throw new Error("RATE_LIMITED");
         }
 
@@ -64,7 +62,7 @@ export const authOptions: AuthOptions = {
         if (!passwordMatch) return null;
 
         // Successful login — reset rate limit counter
-        resetLoginRateLimit(credentials.email);
+        await resetLoginRateLimit(credentials.email);
 
         return {
           id: user.id,

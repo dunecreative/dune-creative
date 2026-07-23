@@ -13,19 +13,23 @@ export default async function AdminPortfoliosPage() {
     s3Error = "S3 Endpoint or Bucket Name not configured";
   }
 
-  const [items, categories] = await Promise.all([
-    prisma.mediaItem.findMany({
-      where: { galleryId: null },
-      orderBy: { sortOrder: "asc" },
+  const [rawProjects, categories] = await Promise.all([
+    prisma.portfolioProject.findMany({
+      orderBy: { createdAt: "desc" }, // or sortOrder if you prefer
       include: {
-        portfolioCategory: { select: { id: true, name: true, slug: true } },
+        category: { select: { id: true, name: true, slug: true } },
+        _count: { select: { mediaItems: true } },
       },
     }),
     prisma.portfolioCategory.findMany({
       orderBy: { name: "asc" },
-      include: { _count: { select: { mediaItems: true } } },
     }),
   ]);
+
+  const projects = rawProjects.map((p) => ({
+    ...p,
+    createdAt: p.createdAt.toISOString(),
+  }));
 
   return (
     <div className="p-8 lg:p-12">
@@ -51,7 +55,7 @@ export default async function AdminPortfoliosPage() {
         </div>
       )}
 
-      <AdminPortfolioManager initialItems={items} categories={categories} />
+      <AdminPortfolioManager initialProjects={projects} categories={categories} />
     </div>
   );
 }

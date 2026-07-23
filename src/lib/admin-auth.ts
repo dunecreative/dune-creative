@@ -43,6 +43,6 @@ export async function requireAdmin(): Promise<AdminSession | null> {
       email: token.email as string | undefined,
       name: token.name as string | undefined,
       role: token.role as string,
-    },
+    },  
   };
 }

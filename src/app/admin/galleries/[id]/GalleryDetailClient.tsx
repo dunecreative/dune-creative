@@ -104,7 +104,24 @@ export default function GalleryDetailClient({ initialGallery }: { initialGallery
           <p className="text-zinc-400 font-sans text-sm flex flex-wrap items-center gap-x-3 gap-y-1">
             <span>Client: <span className="text-white">{gallery.clientName}</span></span>
             <span className="text-zinc-600">|</span>
-            <span>Code: <span className="font-mono text-gold">{gallery.galleryCode}</span></span>
+            <span className="flex items-center gap-2">
+              Code: <span className="font-mono text-gold">{gallery.galleryCode}</span>
+              <button
+                title="Copy Share Link"
+                onClick={() => {
+                  const link = `${window.location.origin}/gallery-access?id=${gallery.galleryCode}`;
+                  navigator.clipboard.writeText(link);
+                  const el = document.getElementById("link-copy-label");
+                  if (el) { el.textContent = "Copied!"; setTimeout(() => { el.textContent = "Share Link"; }, 1500); }
+                }}
+                className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-zinc-400 hover:text-white bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 hover:border-zinc-500 px-2 py-0.5 transition-colors"
+              >
+                <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                </svg>
+                <span id="link-copy-label">Share Link</span>
+              </button>
+            </span>
             <span className="text-zinc-600">|</span>
             <span className="flex items-center gap-2">
               Password:{" "}

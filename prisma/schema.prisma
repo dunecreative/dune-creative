@@ -76,6 +76,7 @@ model MediaItem {
   id                  String    @id @default(uuid())
   galleryId           String?
   portfolioCategoryId String?
+  projectId           String?
   type                MediaType
   url                 String
   thumbnailUrl        String?
@@ -88,16 +89,35 @@ model MediaItem {
 
   gallery           Gallery?           @relation(fields: [galleryId], references: [id], onDelete: Cascade)
   portfolioCategory PortfolioCategory? @relation(fields: [portfolioCategoryId], references: [id], onDelete: SetNull)
+  project           PortfolioProject?  @relation(fields: [projectId], references: [id], onDelete: SetNull)
 }
 
 model PortfolioCategory {
-  id         String      @id @default(uuid())
+  id         String               @id @default(uuid())
   name       String
-  slug       String      @unique
+  slug       String               @unique
   mediaItems MediaItem[]
+  projects   PortfolioProject[]
 
   @@index([slug])
 }
+
+model PortfolioProject {
+  id         String    @id @default(uuid())
+  name       String
+  slug       String    @unique
+  categoryId String
+  coverUrl   String?
+  sortOrder  Int       @default(0)
+  isPublic   Boolean   @default(false)
+  createdAt  DateTime  @default(now())
+
+  category   PortfolioCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  mediaItems MediaItem[]
+
+  @@index([categoryId, slug])
+}
+
 
 model PageContent {
   id         String   @id @default(uuid())

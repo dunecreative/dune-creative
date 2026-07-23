@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { Suspense } from "react";
 import GalleryLoginForm from "./GalleryLoginForm";
 
 export const metadata: Metadata = {
@@ -11,5 +12,9 @@ export const metadata: Metadata = {
 };
 
 export default function GalleryAccessPage() {
-  return <GalleryLoginForm />;
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#050505] flex items-center justify-center"><div className="text-zinc-500 text-xs font-bold uppercase tracking-widest">Loading...</div></div>}>
+      <GalleryLoginForm />
+    </Suspense>
+  );
 }

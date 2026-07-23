@@ -10,7 +10,7 @@ import {
   type SeoContent,
 } from "@/lib/page-content";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 export async function generateMetadata(): Promise<Metadata> {
   const seo = await getSectionContent<SeoContent>("home", "seo", DEFAULT_CONTENT.home.seo);
